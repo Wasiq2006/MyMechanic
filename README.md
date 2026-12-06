@@ -78,7 +78,7 @@ mymechanic/
 ### Prerequisites
 
 - Node.js 20+
-- Python 3.11–3.13 (the Roboflow `inference-sdk` does not currently support Python 3.14)
+- Python 3.11+ for the API. Python 3.11–3.13 is required only for the optional `run_inference.py` script, because its Roboflow `inference-sdk` dependency does not support Python 3.14.
 - A Supabase project
 - A free Roboflow account + API key and a hosted car-damage model
 
@@ -106,6 +106,8 @@ cd api
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+# Optional, for running API tests and lint checks:
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -187,7 +189,7 @@ Costs are in PKR. `type` is one of `dent | scratch | crack | broken_part | other
 # web
 cd web && npm run lint && npm run build
 
-# api
+# api (install development tools with `pip install -r requirements-dev.txt`)
 cd api && ruff check . && pytest
 ```
 

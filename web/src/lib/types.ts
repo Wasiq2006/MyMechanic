@@ -19,6 +19,7 @@ export interface DamageItem {
   cost_max: number;
   bbox: number[] | null;
   confidence: number;
+  source_url?: string | null;
 }
 
 export interface AnalyzeResponse {

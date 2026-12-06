@@ -12,11 +12,17 @@ import {
   type FormEvent,
 } from "react";
 import { useAppContext } from "@/components/AppContext";
+import {
+  formatStepError,
+  runInspection,
+  validateSelection,
+  type InspectionFlowSupabase,
+} from "@/lib/inspection-flow";
+import { prepareUpload } from "@/lib/image-resize";
+import { withRetry } from "@/lib/retry";
 import { SCAN_PRESETS } from "@/lib/services-data";
 import { getSupabase } from "@/lib/supabase";
-import type { AnalyzeResponse, PhotoKind } from "@/lib/types";
-
-const MAX_FILE_BYTES = 15 * 1024 * 1024;
+import type { PhotoKind } from "@/lib/types";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {
@@ -112,7 +118,13 @@ export default function CameraPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (files.length === 0 || busy) {
+    if (busy) {
+      return;
+    }
+    const validationError = validateSelection(files);
+    if (validationError) {
+      setError(validationError);
+      setMessage(null);
       return;
     }
 
@@ -123,137 +135,35 @@ export default function CameraPage() {
     let inspectionId: string | null = null;
 
     try {
-      const supabase = getSupabase();
-
-      const { data: inspection, error: inspectionError } = await supabase
-        .from("inspections")
-        .insert({
-          vehicle_label: vehicleLabel.trim(),
-          status: "analyzing",
-        })
-        .select("id, report_token")
-        .single();
-
-      if (inspectionError) {
-        throw new Error(inspectionError.message);
-      }
-      if (!inspection) {
-        throw new Error("Could not create the inspection.");
-      }
-      inspectionId = inspection.id;
-
-      const urls: string[] = [];
-
-      for (const [index, file] of files.entries()) {
-        if (file.size > MAX_FILE_BYTES) {
-          throw new Error(`${file.name} is larger than 15 MB.`);
-        }
-
-        const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${inspection.id}/${crypto.randomUUID()}.${extension}`;
-
-        setMessage(`Uploading photo ${index + 1} of ${files.length}…`);
-
-        const { error: uploadError } = await supabase.storage
-          .from("car-photos")
-          .upload(path, file, {
-            contentType: file.type || "image/jpeg",
-            upsert: false,
-          });
-
-        if (uploadError) {
-          throw new Error(uploadError.message);
-        }
-
-        const { data: publicUrl } = supabase.storage
-          .from("car-photos")
-          .getPublicUrl(path);
-
-        urls.push(publicUrl.publicUrl);
-
-        const { error: photoError } = await supabase
-          .from("inspection_photos")
-          .insert({
-            inspection_id: inspection.id,
-            kind,
-            storage_path: path,
-            public_url: publicUrl.publicUrl,
-          });
-
-        if (photoError) {
-          throw new Error(photoError.message);
-        }
-      }
-
-      setMessage("Analyzing photos…");
-
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pickup_urls: kind === "pickup" ? urls : [],
-          return_urls: kind === "return" ? urls : [],
-          vehicle_label: vehicleLabel.trim(),
-        }),
-      });
-
-      if (!response.ok) {
-        const detail = await response.text();
-        throw new Error(
-          `Analysis failed (${response.status}): ${detail.slice(0, 200)}`,
-        );
-      }
-
-      const analysis = (await response.json()) as AnalyzeResponse;
-      const damages = analysis.damages ?? [];
-
-      if (damages.length > 0) {
-        const { error: damageError } = await supabase.from("damages").insert(
-          damages.map((damage) => ({
-            inspection_id: inspection.id,
-            type: damage.type,
-            location: damage.location,
-            severity: damage.severity,
-            cost_min: damage.cost_min,
-            cost_max: damage.cost_max,
-            confidence: damage.confidence,
-            bbox: damage.bbox,
-          })),
-        );
-
-        if (damageError) {
-          throw new Error(damageError.message);
-        }
-      }
-
-      const { error: updateError } = await supabase
-        .from("inspections")
-        .update({
-          status: "complete",
-          summary: analysis.summary,
-          total_cost_min: analysis.total_cost_min,
-          total_cost_max: analysis.total_cost_max,
-        })
-        .eq("id", inspection.id);
-
-      if (updateError) {
-        throw new Error(updateError.message);
-      }
+      const { reportToken } = await runInspection(
+        { files, kind, vehicleLabel },
+        {
+          supabase: getSupabase() as unknown as InspectionFlowSupabase,
+          fetch: (input, init) => fetch(input, init),
+          uuid: () => crypto.randomUUID(),
+          prepareUpload,
+          onProgress: setMessage,
+          onInspectionCreated: (id) => {
+            inspectionId = id;
+          },
+        },
+      );
 
       showToast("Inspection complete — opening report");
-      router.push(`/report/${inspection.report_token}`);
+      router.push(`/report/${reportToken}`);
     } catch (caught) {
-      const text =
-        caught instanceof Error ? caught.message : "Something went wrong.";
-      setError(text);
+      setError(formatStepError(caught));
       setMessage(null);
 
       if (inspectionId) {
         try {
-          await getSupabase()
-            .from("inspections")
-            .update({ status: "failed" })
-            .eq("id", inspectionId);
+          await withRetry(async () => {
+            const result = await getSupabase()
+              .from("inspections")
+              .update({ status: "failed" })
+              .eq("id", inspectionId as string);
+            if (result.error) throw new Error(result.error.message);
+          });
         } catch {
           // Ignore secondary cleanup failures while reporting the primary error.
         }

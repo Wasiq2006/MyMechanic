@@ -6,6 +6,9 @@ model can be swapped in without changing application code.
 
 import os
 import re
+import time
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -14,7 +17,8 @@ from .models import Damage, DamageType, Severity
 
 DEFAULT_API_URL = "https://serverless.roboflow.com"
 DEFAULT_MIN_CONFIDENCE = 0.4
-DEFAULT_TIMEOUT_SECONDS = 30.0
+DEFAULT_TIMEOUT_SECONDS = 20.0
+_sleep = time.sleep
 
 # PKR repair estimate ranges. These are estimates for decision support, not quotes.
 COST_TABLE: dict[DamageType, dict[Severity, tuple[int, int]]] = {
@@ -82,6 +86,30 @@ class VisionConfigError(VisionError):
 
 class VisionRequestError(VisionError):
     """Raised when a Roboflow request fails."""
+
+
+class VisionRateLimitError(VisionRequestError):
+    """Raised when Roboflow continues rate limiting after one retry."""
+
+
+def parse_retry_after(value: str | None, *, now: datetime | None = None) -> float:
+    """Parse Retry-After seconds or HTTP date, clamped to 0–5s (default 2s)."""
+    if value is None:
+        return 2.0
+    try:
+        delay = float(value.strip())
+    except (ValueError, AttributeError):
+        try:
+            target = parsedate_to_datetime(value)
+            if target.tzinfo is None:
+                target = target.replace(tzinfo=UTC)
+            current = now or datetime.now(UTC)
+            if current.tzinfo is None:
+                current = current.replace(tzinfo=UTC)
+            delay = (target - current).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return 2.0
+    return min(5.0, max(0.0, delay))
 
 
 def normalize_damage_type(raw: str) -> DamageType:
@@ -226,13 +254,21 @@ def analyze_image_url(image_url: str) -> list[Damage]:
 
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
-            response = client.post(
-                endpoint,
-                params={"image": image_url},
-                headers={"Authorization": f"Bearer {api_key}"},
-            )
+            for attempt in range(2):
+                response = client.post(
+                    endpoint,
+                    params={"image": image_url},
+                    headers={"Authorization": f"Bearer {api_key}"},
+                )
+                if getattr(response, "status_code", 200) != 429:
+                    break
+                if attempt == 1:
+                    raise VisionRateLimitError("Roboflow rate limit persisted after retry")
+                _sleep(parse_retry_after(response.headers.get("Retry-After")))
             response.raise_for_status()
             payload = response.json()
+    except VisionRateLimitError:
+        raise
     except httpx.HTTPStatusError as exc:
         detail = exc.response.text[:200].strip()
         raise VisionRequestError(

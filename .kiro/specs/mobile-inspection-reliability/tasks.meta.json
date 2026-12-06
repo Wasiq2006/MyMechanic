@@ -1,0 +1,184 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add Hypothesis to the API test dependencies": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416040
+      },
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554425723
+      },
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554635421
+      }
+    ],
+    "1.2 Add Vitest and fast-check to the web app": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416097
+      },
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554639656
+      },
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796556577492
+      }
+    ],
+    "1.3 Extract the current submit pipeline into `web/src/lib/inspection-flow.ts` without changing behaviour": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416149
+      },
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796556583581
+      }
+    ],
+    "2.1 Write API exploration tests in `api/tests/test_bug_exploration.py`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416207
+      }
+    ],
+    "2.2 Write web exploration tests in `web/src/lib/inspection-flow.exploration.test.ts`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416259
+      }
+    ],
+    "3.1 Write API preservation tests in `api/tests/test_preservation.py`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416309
+      }
+    ],
+    "3.2 Write web preservation tests in `web/src/lib/inspection-flow.preservation.test.ts`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416359
+      }
+    ],
+    "4. Checkpoint: confirm the baseline": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416411
+      }
+    ],
+    "5.1 Add `source_url` and the photo limit to `api/app/models.py`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416461
+      }
+    ],
+    "5.2 Add rate-limit handling and the new timeout to `api/app/vision.py`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416517
+      }
+    ],
+    "5.4 Run analyses concurrently in `api/app/analyze.py`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416589
+      }
+    ],
+    "5.5 Write property test for concurrent analysis": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416672
+      }
+    ],
+    "5.6 Map rate limits to HTTP 429 in `api/app/main.py`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416723
+      }
+    ],
+    "6.1 Create `web/src/lib/retry.ts`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416774
+      }
+    ],
+    "6.4 Create `web/src/lib/image-resize.ts`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416822
+      }
+    ],
+    "6.6 Add validation, mapping, and error formatting to `web/src/lib/inspection-flow.ts`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416874
+      }
+    ],
+    "6.9 Rebuild `runInspection` with retries and idempotent writes": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416922
+      }
+    ],
+    "6.10 Write property test for retried flow idempotency": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554416972
+      }
+    ],
+    "6.11 Wire the camera page to the fixed flow": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554417024
+      }
+    ],
+    "6.12 Write example tests for `formatStepError`": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554417074
+      }
+    ],
+    "7. Update the README prerequisites": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554417121
+      }
+    ],
+    "8. Final checkpoint: regression and integration": [
+      {
+        "executionId": "9dfb3177-a7ef-4a8c-9c41-3f7eafc7e49c",
+        "chatSessionId": "sess_0d83afc0-5b34-4a0e-9b8c-170988492165",
+        "timestamp": 1796554417165
+      }
+    ]
+  }
+}
