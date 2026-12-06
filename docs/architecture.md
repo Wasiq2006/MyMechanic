@@ -38,7 +38,7 @@ Environment variables (API side, server-only):
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
 | `ROBOFLOW_API_KEY` | yes | - | Roboflow API key (never expose to the browser) |
-| `ROBOFLOW_MODEL_ID` | yes | - | Model path, e.g. `workspace/project/1` or `car-damage-detection/1` |
+| `ROBOFLOW_MODEL_ID` | yes | - | Model path from the Roboflow model page, e.g. `car-damage-detection-abcde/1` |
 | `ROBOFLOW_API_URL` | no | `https://detect.roboflow.com` | Hosted inference base URL |
 | `ROBOFLOW_MIN_CONFIDENCE` | no | `0.4` | Drop low-confidence predictions |
 | `ROBOFLOW_TIMEOUT_SECONDS` | no | `30` | Per-image request timeout |

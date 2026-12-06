@@ -129,7 +129,7 @@ Open http://localhost:3000. Note: the camera needs HTTPS on phones, so test on a
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | Supabase public anon key |
 | `NEXT_PUBLIC_API_URL` | web | URL of the FastAPI service |
 | `ROBOFLOW_API_KEY` | api | Roboflow API key (**server-side only**) |
-| `ROBOFLOW_MODEL_ID` | api | Roboflow model path, e.g. `workspace/project/1` |
+| `ROBOFLOW_MODEL_ID` | api | Roboflow model path from the model page, e.g. `car-damage-detection-abcde/1` |
 | `ROBOFLOW_API_URL` | api | Optional hosted inference base URL (default `https://detect.roboflow.com`) |
 | `ROBOFLOW_MIN_CONFIDENCE` | api | Optional minimum confidence (default `0.4`) |
 | `ALLOWED_ORIGINS` | api | Comma-separated CORS origins |
