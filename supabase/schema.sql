@@ -57,25 +57,37 @@ alter table public.inspections enable row level security;
 alter table public.inspection_photos enable row level security;
 alter table public.damages enable row level security;
 
+drop policy if exists "public read inspections" on public.inspections;
 create policy "public read inspections" on public.inspections
   for select using (true);
+drop policy if exists "public insert inspections" on public.inspections;
 create policy "public insert inspections" on public.inspections
   for insert with check (true);
+drop policy if exists "public update inspections" on public.inspections;
 create policy "public update inspections" on public.inspections
   for update using (true);
 
+drop policy if exists "public read inspection_photos" on public.inspection_photos;
 create policy "public read inspection_photos" on public.inspection_photos
   for select using (true);
+drop policy if exists "public insert inspection_photos" on public.inspection_photos;
 create policy "public insert inspection_photos" on public.inspection_photos
   for insert with check (true);
 
+drop policy if exists "public read damages" on public.damages;
 create policy "public read damages" on public.damages
   for select using (true);
+drop policy if exists "public insert damages" on public.damages;
 create policy "public insert damages" on public.damages
   for insert with check (true);
 
 -- Storage policies for car-photos bucket (demo-grade)
+drop policy if exists "public read car photos" on storage.objects;
 create policy "public read car photos" on storage.objects
   for select using (bucket_id = 'car-photos');
+drop policy if exists "public upload car photos" on storage.objects;
 create policy "public upload car photos" on storage.objects
   for insert with check (bucket_id = 'car-photos');
+
+-- Make PostgREST pick up new tables/policies immediately.
+notify pgrst, 'reload schema';
