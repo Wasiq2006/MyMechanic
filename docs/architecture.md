@@ -46,16 +46,17 @@ Environment variables (API side, server-only):
 Mapping rules:
 
 - Roboflow classes are normalized to `dent | scratch | crack | broken_part | other` by keyword (e.g. "Dents" → `dent`, "glass crack" → `crack`).
-- Roboflow returns bounding boxes, not repair severity. Severity is inferred from the bbox area relative to the image: `<2%` minor, `2–8%` moderate, `>8%` severe. Missing image dimensions default to `moderate`.
+- Some models classify **severity** directly (`minor | moderate | severe`). When the class name is a severity label, that label is used as-is and the damage type falls back to `other`.
+- Otherwise severity is inferred from the bbox area relative to the image: `<2%` minor, `2–8%` moderate, `>8%` severe. Missing image dimensions default to `moderate`.
 - `location` is derived from the bbox center and is **image-relative** (`upper left`, `center`, etc.), not a car part. A car-part model would be needed for "front left door".
 - Cost ranges come from the PKR estimate table in `api/app/vision.py`; they are estimates, not quotes.
 - `bbox` is stored as `[x, y, width, height]` in pixels, with `(x, y)` as the top-left corner.
 
 Current model:
 
-- `car-damage-detection-ku5hj/1` — "car damage detection" by Finance insitut, CC BY 4.0.
-- Classes: `object` and a malformed numeric label. It can locate damaged areas but **cannot distinguish dent/scratch/crack**; both classes normalize to `other`.
-- Replace it with a model that exposes damage classes when one is available, so type-specific cost estimates work.
+- `car_damage_severity-cnfnt/3` — "car_damage_severity" by POB, Public Domain, Roboflow 2.0 Fast object detection.
+- Classes: `minor`, `moderate`, `severe`. It classifies **severity**, not damage type, so detections map to type `other` and use the `other` cost row for that severity.
+- Replace it with (or add) a model that exposes dent/scratch/crack classes when one is available, so type-specific cost estimates work.
 
 Limitations:
 

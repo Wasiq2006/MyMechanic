@@ -129,7 +129,7 @@ Open http://localhost:3000. Note: the camera needs HTTPS on phones, so test on a
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | Supabase public anon key |
 | `NEXT_PUBLIC_API_URL` | web | URL of the FastAPI service |
 | `ROBOFLOW_API_KEY` | api | Roboflow API key (**server-side only**) |
-| `ROBOFLOW_MODEL_ID` | api | Roboflow model path from the model page, e.g. `car-damage-detection-abcde/1` |
+| `ROBOFLOW_MODEL_ID` | api | Roboflow model path from the model page, e.g. `car_damage_severity-cnfnt/3` |
 | `ROBOFLOW_API_URL` | api | Optional hosted inference base URL (default `https://detect.roboflow.com`) |
 | `ROBOFLOW_MIN_CONFIDENCE` | api | Optional minimum confidence (default `0.4`) |
 | `ALLOWED_ORIGINS` | api | Comma-separated CORS origins |
@@ -218,7 +218,7 @@ GitHub Actions runs these checks on every pull request. `main` only accepts PRs 
 
 - Repair costs are **estimates**, not quotes.
 - AI detection can miss damage or flag false positives. Reports are decision support, not legal proof.
-- The initial free Roboflow model (`car-damage-detection-ku5hj/1`, CC BY 4.0) only exposes generic `object` detections, so damage type falls back to `other` until we switch to a model with dent/scratch/crack classes.
+- The initial free Roboflow model (`car_damage_severity-cnfnt/3`, Public Domain) classifies severity (`minor`/`moderate`/`severe`) rather than damage type, so damage type falls back to `other` until we switch to a model with dent/scratch/crack classes.
 - Photos may include number plates or people. Customers should be told that photos are taken and stored.
 - Database policies in `schema.sql` are demo-grade and must be tightened before production use.
 

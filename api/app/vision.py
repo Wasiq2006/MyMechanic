@@ -5,6 +5,7 @@ model can be swapped in without changing application code.
 """
 
 import os
+import re
 from typing import Any
 
 import httpx
@@ -55,6 +56,18 @@ CLASS_KEYWORDS: tuple[tuple[str, DamageType], ...] = (
     ("crack", "crack"),
 )
 
+# Some models classify severity directly instead of damage type. When the
+# class name is a severity label we trust it over the bounding-box heuristic.
+SEVERITY_LABELS: tuple[tuple[str, Severity], ...] = (
+    ("severe", "severe"),
+    ("major", "severe"),
+    ("moderate", "moderate"),
+    ("medium", "moderate"),
+    ("minor", "minor"),
+    ("light", "minor"),
+    ("low", "minor"),
+)
+
 SEVERE_AREA_RATIO = 0.08
 MODERATE_AREA_RATIO = 0.02
 
@@ -77,6 +90,15 @@ def normalize_damage_type(raw: str) -> DamageType:
         if keyword in text:
             return damage_type
     return "other"
+
+
+def normalize_severity(raw: str) -> Severity | None:
+    """Return a severity if the class name encodes one, else None."""
+    text = raw.strip().lower().replace("_", " ").replace("-", " ")
+    for keyword, severity in SEVERITY_LABELS:
+        if re.search(rf"\b{re.escape(keyword)}\b", text):
+            return severity
+    return None
 
 
 def estimate_severity(
@@ -147,8 +169,11 @@ def parse_predictions(
 
         width = float(prediction.get("width") or 0)
         height = float(prediction.get("height") or 0)
-        damage_type = normalize_damage_type(str(prediction.get("class") or ""))
-        severity = estimate_severity(width, height, image_width, image_height)
+        raw_class = str(prediction.get("class") or "")
+        damage_type = normalize_damage_type(raw_class)
+        severity = normalize_severity(raw_class) or estimate_severity(
+            width, height, image_width, image_height
+        )
         cost_min, cost_max = cost_range(damage_type, severity)
         x = float(prediction.get("x") or 0)
         y = float(prediction.get("y") or 0)
