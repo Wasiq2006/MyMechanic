@@ -1,27 +1,20 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ChangeEvent, type FormEvent } from "react";
-
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { useAppContext } from "@/components/AppContext";
+import { SCAN_PRESETS } from "@/lib/services-data";
 import { getSupabase } from "@/lib/supabase";
-
-type DamageType = "dent" | "scratch" | "crack" | "broken_part" | "other";
-type Severity = "minor" | "moderate" | "severe";
-
-type AnalyzeResponse = {
-  damages: Array<{
-    type: DamageType;
-    location: string;
-    severity: Severity;
-    cost_min: number;
-    cost_max: number;
-    bbox: number[] | null;
-    confidence: number;
-  }>;
-  total_cost_min: number;
-  total_cost_max: number;
-  summary: string;
-};
+import type { AnalyzeResponse, PhotoKind } from "@/lib/types";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
@@ -34,22 +27,49 @@ function formatBytes(bytes: number): string {
 
 export default function CameraPage() {
   const router = useRouter();
+  const { showToast } = useAppContext();
+
   const [files, setFiles] = useState<File[]>([]);
-  const [kind, setKind] = useState<"pickup" | "return">("pickup");
+  const [kind, setKind] = useState<PhotoKind>("pickup");
   const [vehicleLabel, setVehicleLabel] = useState("");
+  const [activePresetIndex, setActivePresetIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  function handleFiles(event: ChangeEvent<HTMLInputElement>) {
+  const previews = useMemo(
+    () =>
+      files.map((file) => ({
+        key: `${file.name}-${file.lastModified}-${file.size}`,
+        name: file.name,
+        size: file.size,
+        url: URL.createObjectURL(file),
+      })),
+    [files],
+  );
+
+  useEffect(() => {
+    return () => {
+      previews.forEach((item) => URL.revokeObjectURL(item.url));
+    };
+  }, [previews]);
+
+  function handleFiles(
+    event: ChangeEvent<HTMLInputElement>,
+    append = false,
+  ) {
     const selected = Array.from(event.target.files ?? []);
-    setFiles(selected);
+    setFiles((current) => (append ? [...current, ...selected] : selected));
     setError(null);
     setMessage(
       selected.length > 0
-        ? `${selected.length} photo(s) selected.`
+        ? `${append ? files.length + selected.length : selected.length} photo(s) ready to analyze.`
         : null,
     );
+    // Allow capturing the same file again after removing/replacing a photo.
+    event.target.value = "";
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -129,10 +149,7 @@ export default function CameraPage() {
 
       setMessage("Analyzing photos…");
 
-      const apiUrl =
-        process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-      const response = await fetch(`${apiUrl}/analyze`, {
+      const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -185,6 +202,7 @@ export default function CameraPage() {
         throw new Error(updateError.message);
       }
 
+      showToast("Inspection complete — opening report");
       router.push(`/report/${inspection.report_token}`);
     } catch (caught) {
       const text =
@@ -193,43 +211,142 @@ export default function CameraPage() {
       setMessage(null);
 
       if (inspectionId) {
-        // Best-effort cleanup; ignore a second failure while reporting the first.
-        await getSupabase()
-          .from("inspections")
-          .update({ status: "failed" })
-          .eq("id", inspectionId);
+        try {
+          await getSupabase()
+            .from("inspections")
+            .update({ status: "failed" })
+            .eq("id", inspectionId);
+        } catch {
+          // Ignore secondary cleanup failures while reporting the primary error.
+        }
       }
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-16">
-      <header className="flex flex-col gap-3">
-        <p className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-500">
-          MyMechanic
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-950">
-          Capture inspection photos
-        </h1>
-        <p className="max-w-2xl text-zinc-600">
-          Add clear photos of the vehicle. They are uploaded to Supabase Storage
-          and analyzed for damage.
-        </p>
-      </header>
+  const activePreset = SCAN_PRESETS[activePresetIndex] ?? SCAN_PRESETS[0];
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
+  return (
+    <div className="space-y-4">
+      {/* Scanner Header */}
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href="/"
+          className="w-12 h-12 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-900 dark:text-white flex items-center justify-center shrink-0"
+          aria-label="Back to Home"
+        >
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.4}
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15 19l-7-7 7-7"
+            />
+          </svg>
+        </Link>
+        <h1 className="font-display font-semibold text-2xl text-slate-950 dark:text-white">
+          Scan Car Damage
+        </h1>
+        <div className="w-12 h-12 shrink-0" aria-hidden="true" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Static Camera Capture Frame / Selected Photo Preview */}
+        <div className="bg-white dark:bg-navy-900 rounded-3xl p-4 border-2 border-dashed border-slate-300 dark:border-navy-800 flex flex-col items-center justify-center text-center min-h-[200px]">
+          {previews.length > 0 ? (
+            <div className="w-full space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                {previews.map((item) => (
+                  <div
+                    key={item.key}
+                    className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 dark:border-navy-800 bg-slate-100 dark:bg-navy-950"
+                  >
+                    <Image
+                      src={item.url}
+                      alt={item.name}
+                      fill
+                      className="object-cover"
+                    />
+                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white">
+                      {formatBytes(item.size)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {previews.length} photo(s) selected • Up to 15 MB per photo
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="w-16 h-16 rounded-2xl bg-racing-50 dark:bg-racing-600/20 text-racing-700 dark:text-racing-500 flex items-center justify-center mb-3">
+                <svg
+                  className="w-8 h-8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                  />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              </div>
+              <p className="font-display font-semibold text-2xl text-slate-950 dark:text-white">
+                {activePreset.part}
+              </p>
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1 max-w-[280px] leading-relaxed">
+                {activePreset.desc}
+              </p>
+            </>
+          )}
+        </div>
+
+        {/* Capture Guidance Chips */}
+        <div>
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+            Capture Tips by Damage Type
+          </p>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            {SCAN_PRESETS.map((preset, index) => {
+              const active = index === activePresetIndex;
+              return (
+                <button
+                  key={preset.part}
+                  type="button"
+                  onClick={() => setActivePresetIndex(index)}
+                  className={`min-h-[48px] shrink-0 px-4 rounded-xl text-xs font-bold transition-colors ${
+                    active
+                      ? "bg-slate-900 dark:bg-racing-600 text-white"
+                      : "bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white"
+                  }`}
+                >
+                  {preset.part}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Vehicle Label & Inspection Kind */}
+        <div className="bg-white dark:bg-navy-900 rounded-2xl p-4 border border-slate-200 dark:border-navy-800 shadow-card space-y-4">
+          <div>
             <label
               htmlFor="vehicle-label"
-              className="text-sm font-medium text-zinc-900"
+              className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Vehicle label
+              Vehicle Label
             </label>
             <input
               id="vehicle-label"
@@ -237,87 +354,136 @@ export default function CameraPage() {
               value={vehicleLabel}
               onChange={(event) => setVehicleLabel(event.target.value)}
               placeholder="e.g. Suzuki Alto — ABC 123"
-              className="h-11 rounded-xl border border-zinc-300 px-3 text-sm text-zinc-950 outline-none focus:border-zinc-900"
+              disabled={busy}
+              className="w-full min-h-[48px] bg-slate-50 dark:bg-navy-950 border-2 border-slate-200 dark:border-navy-800 rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white focus:border-racing-600 outline-none"
             />
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label
-              htmlFor="photo-kind"
-              className="text-sm font-medium text-zinc-900"
-            >
-              Photo type
-            </label>
-            <select
-              id="photo-kind"
-              value={kind}
-              onChange={(event) =>
-                setKind(event.target.value as "pickup" | "return")
-              }
-              className="h-11 rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none focus:border-zinc-900"
-            >
-              <option value="pickup">Pickup</option>
-              <option value="return">Return</option>
-            </select>
-          </div>
+          <fieldset>
+            <legend className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Inspection Stage
+            </legend>
+            <div className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  { value: "pickup", label: "Pickup Photos" },
+                  { value: "return", label: "Return Photos" },
+                ] as const
+              ).map((option) => (
+                <label key={option.value} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="photo_kind"
+                    value={option.value}
+                    checked={kind === option.value}
+                    onChange={() => setKind(option.value)}
+                    disabled={busy}
+                    className="peer sr-only"
+                  />
+                  <div className="min-h-[48px] px-3 rounded-2xl border-2 border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 peer-checked:border-racing-600 peer-checked:bg-racing-50 dark:peer-checked:bg-racing-600/20 flex items-center justify-center">
+                    <span className="font-bold text-sm text-slate-900 dark:text-white">
+                      {option.label}
+                    </span>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label
-            htmlFor="photos"
-            className="text-sm font-medium text-zinc-900"
-          >
-            Photos
-          </label>
-          <input
-            id="photos"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={handleFiles}
+        {/* Capture & Analyze Actions */}
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
             disabled={busy}
-            className="block w-full cursor-pointer rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-3 text-sm text-zinc-700 file:mr-3 file:rounded-full file:border-0 file:bg-zinc-950 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-zinc-800"
-          />
-          <p className="text-xs text-zinc-500">
-            Up to 15 MB per photo. On a phone, use HTTPS so the camera can open.
-          </p>
-        </div>
+            className="cursor-pointer min-h-[54px] rounded-2xl bg-white dark:bg-navy-900 border-2 border-slate-300 dark:border-navy-800 hover:border-slate-900 dark:hover:border-white text-slate-900 dark:text-white text-sm font-bold flex items-center justify-center gap-2 px-3 disabled:opacity-50"
+          >
+            <svg
+              className="w-5 h-5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <span>Take Photo</span>
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              disabled={busy}
+              onChange={(event) => handleFiles(event, true)}
+              className="hidden"
+            />
+          </button>
 
-        {files.length > 0 ? (
-          <ul className="flex flex-col gap-1 rounded-xl bg-zinc-50 p-3 text-sm text-zinc-700">
-            {files.map((file) => (
-              <li key={`${file.name}-${file.lastModified}`}>
-                {file.name}{" "}
-                <span className="text-zinc-400">({formatBytes(file.size)})</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+          <button
+            type="button"
+            onClick={() => galleryInputRef.current?.click()}
+            disabled={busy}
+            className="cursor-pointer min-h-[54px] rounded-2xl bg-white dark:bg-navy-900 border-2 border-slate-300 dark:border-navy-800 hover:border-slate-900 dark:hover:border-white text-slate-900 dark:text-white text-sm font-bold flex items-center justify-center gap-2 px-3 disabled:opacity-50"
+          >
+            <svg
+              className="w-5 h-5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <span>{files.length > 0 ? "Add Photos" : "Choose Photos"}</span>
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={busy}
+              onChange={(event) => handleFiles(event, true)}
+              className="hidden"
+            />
+          </button>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="submit"
             disabled={busy || files.length === 0}
-            className="inline-flex h-11 items-center justify-center rounded-full bg-zinc-950 px-6 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-400"
+            className="col-span-2 min-h-[54px] rounded-xl bg-racing-600 hover:bg-racing-700 disabled:bg-slate-400 dark:disabled:bg-navy-800 disabled:cursor-not-allowed text-white font-semibold text-base flex items-center justify-center gap-2 px-3 transition-colors"
           >
-            {busy ? "Working…" : "Analyze photos"}
+            <span>{busy ? "Analyzing…" : "Analyze Photo"}</span>
           </button>
-          {message ? (
-            <p aria-live="polite" className="text-sm text-zinc-600">
-              {message}
-            </p>
-          ) : null}
         </div>
+
+        {message ? (
+          <p
+            aria-live="polite"
+            className="rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 text-center"
+          >
+            {message}
+          </p>
+        ) : null}
 
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-2xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/50 px-4 py-3 text-xs font-semibold text-red-800 dark:text-red-200"
           >
             {error}
           </p>
         ) : null}
       </form>
-    </main>
+    </div>
   );
 }

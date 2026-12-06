@@ -4,8 +4,12 @@ Roboflow supplies detections; this module aggregates them into the API
 response and keeps pickup/return photos on the same result for now.
 """
 
+import logging
+
 from .models import AnalyzeRequest, AnalyzeResponse
 from .vision import VisionConfigError, VisionRequestError, analyze_image_url
+
+logger = logging.getLogger(__name__)
 
 
 def analyze_images(payload: AnalyzeRequest) -> AnalyzeResponse:
@@ -15,13 +19,21 @@ def analyze_images(payload: AnalyzeRequest) -> AnalyzeResponse:
 
     damages = []
     failures = 0
-    for url in urls:
+    for index, url in enumerate(urls, start=1):
         try:
             damages.extend(analyze_image_url(url))
         except VisionConfigError:
             raise
-        except VisionRequestError:
+        except VisionRequestError as exc:
             failures += 1
+            # Keep upstream failure details in server logs, not the client
+            # response, which may contain private photo URLs or provider data.
+            logger.warning(
+                "Roboflow analysis failed for photo %d/%d: %s",
+                index,
+                len(urls),
+                exc,
+            )
 
     if failures == len(urls):
         raise VisionRequestError("All image analyses failed")

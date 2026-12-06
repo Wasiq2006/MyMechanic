@@ -12,7 +12,7 @@ import httpx
 
 from .models import Damage, DamageType, Severity
 
-DEFAULT_API_URL = "https://detect.roboflow.com"
+DEFAULT_API_URL = "https://serverless.roboflow.com"
 DEFAULT_MIN_CONFIDENCE = 0.4
 DEFAULT_TIMEOUT_SECONDS = 30.0
 
@@ -219,21 +219,17 @@ def _config() -> tuple[str, str, float, float]:
 
 
 def analyze_image_url(image_url: str) -> list[Damage]:
-    """Run the configured Roboflow model against a public image URL."""
+    """Run the configured Roboflow model against an image URL or path."""
     api_key, model_id, min_confidence, timeout = _config()
     base_url = os.getenv("ROBOFLOW_API_URL", DEFAULT_API_URL).rstrip("/")
     endpoint = f"{base_url}/{model_id}"
-
-    # Authenticate with a header only. Keeping the key out of the query string
-    # stops it leaking into request URLs, logs, and error messages.
-    headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             response = client.post(
                 endpoint,
                 params={"image": image_url},
-                headers=headers,
+                headers={"Authorization": f"Bearer {api_key}"},
             )
             response.raise_for_status()
             payload = response.json()
@@ -243,9 +239,8 @@ def analyze_image_url(image_url: str) -> list[Damage]:
             f"Roboflow returned HTTP {exc.response.status_code}: {detail}"
         ) from exc
     except httpx.RequestError as exc:
-        # Do not include the request URL: it can carry credentials.
         raise VisionRequestError(
-            f"Roboflow request failed: {type(exc).__name__}"
+            f"Roboflow request failed ({type(exc).__name__})"
         ) from exc
     except ValueError as exc:
         raise VisionRequestError("Roboflow returned invalid JSON") from exc

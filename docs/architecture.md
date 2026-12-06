@@ -38,12 +38,11 @@ Environment variables (API side, server-only):
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
 | `ROBOFLOW_API_KEY` | yes | - | Roboflow API key (never expose to the browser) |
-| `ROBOFLOW_MODEL_ID` | yes | - | Model path from the Roboflow model page, e.g. `car-damage-detection-abcde/1` |
-| `ROBOFLOW_API_URL` | no | `https://detect.roboflow.com` | Hosted inference base URL |
+| `ROBOFLOW_MODEL_ID` | yes | - | Model identifier, e.g. `car_damage_severity-cnfnt/3` |
+| `ROBOFLOW_API_URL` | no | `https://serverless.roboflow.com` | Hosted inference base URL |
 | `ROBOFLOW_MIN_CONFIDENCE` | no | `0.4` | Drop low-confidence predictions |
-| `ROBOFLOW_TIMEOUT_SECONDS` | no | `30` | Per-image request timeout |
 
-The API key is sent as `Authorization: Bearer <key>`. It is never placed in the request URL, so it cannot leak through logs or error messages.
+The deployed API sends a lightweight HTTPX POST to the Roboflow Serverless endpoint and sends the API key as `Authorization: Bearer <key>`. The key is never placed in the request URL. The optional `inference-sdk` dependency is used only by the local `api/run_inference.py` CLI and is kept out of the Vercel API bundle to stay within its function size limit.
 
 Mapping rules:
 
@@ -144,6 +143,6 @@ Rules:
 ## Security / privacy notes
 
 - No login; report access is by unguessable token.
-- `VISION_API_KEY` is server-side only (API).
+- `ROBOFLOW_API_KEY` is server-side only (API).
 - Supabase policies are demo-grade in early phases; tighten before production.
 - Photos may contain plates/people; disclose storage/usage to customers.

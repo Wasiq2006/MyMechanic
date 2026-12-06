@@ -1,0 +1,6 @@
+# Local Python environments and generated files must not be uploaded or bundled.
+api/.venv*/
+api/venv*/
+api/__pycache__/
+api/.pytest_cache/
+api/.ruff_cache/

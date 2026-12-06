@@ -78,7 +78,7 @@ mymechanic/
 ### Prerequisites
 
 - Node.js 20+
-- Python 3.11+
+- Python 3.11–3.13 (the Roboflow `inference-sdk` does not currently support Python 3.14)
 - A Supabase project
 - A free Roboflow account + API key and a hosted car-damage model
 
@@ -127,12 +127,22 @@ Open http://localhost:3000. Note: the camera needs HTTPS on phones, so test on a
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | web | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | Supabase public anon key |
-| `NEXT_PUBLIC_API_URL` | web | URL of the FastAPI service |
+| `API_URL` | web | Set automatically by the Vercel `web` → `api` service binding; local `next dev` uses `http://localhost:8000` when no binding is present |
 | `ROBOFLOW_API_KEY` | api | Roboflow API key (**server-side only**) |
 | `ROBOFLOW_MODEL_ID` | api | Roboflow model path from the model page, e.g. `car_damage_severity-cnfnt/3` |
-| `ROBOFLOW_API_URL` | api | Optional hosted inference base URL (default `https://detect.roboflow.com`) |
+| `ROBOFLOW_API_URL` | api | Optional hosted inference base URL (default `https://serverless.roboflow.com`) |
 | `ROBOFLOW_MIN_CONFIDENCE` | api | Optional minimum confidence (default `0.4`) |
 | `ALLOWED_ORIGINS` | api | Comma-separated CORS origins |
+
+To run the configured model against one local image or a publicly reachable image URL:
+
+```bash
+cd api
+pip install -r requirements-inference.txt
+python run_inference.py /path/to/car.jpg
+```
+
+The API service uses a lightweight HTTPX request to Roboflow. The optional SDK dependency above is only for this local inference CLI; it is kept out of the deployed API bundle to stay within Vercel's function size limit.
 
 ## API
 
@@ -185,9 +195,9 @@ GitHub Actions runs these checks on every pull request. `main` only accepts PRs 
 
 ## Deployment
 
-1. **Supabase:** run `schema.sql` (see above).
-2. **API on Render:** new Web Service from the `api/` folder. Start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Add `VISION_API_KEY` and `ALLOWED_ORIGINS`.
-3. **Web on Vercel:** import the repo, set the root directory to `web/`, add the `NEXT_PUBLIC_*` variables. Point `NEXT_PUBLIC_API_URL` at the Render URL.
+1. **Supabase:** run `supabase/schema.sql` and configure the web app's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` variables.
+2. **Vercel Services:** import the repository with the repository root as the project root, enable the Services framework, and keep `vercel.json` at the root. Add `ROBOFLOW_API_KEY`, `ROBOFLOW_MODEL_ID`, and `ALLOWED_ORIGINS` for the API service. The `API_URL` binding is generated from the `web` → `api` service binding; do not set it manually.
+3. **Preview and production:** deploy a preview first, verify `/api/health` and the inspection-to-report flow, then promote/deploy to production. Vercel Services must be enabled for the account.
 
 ## Demo script
 

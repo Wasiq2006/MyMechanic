@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analyze import analyze_images
@@ -26,13 +26,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+router = APIRouter()
 
-@app.get("/health")
+
+@router.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=AnalyzeResponse)
+@router.post("/analyze", response_model=AnalyzeResponse)
 def analyze(payload: AnalyzeRequest) -> AnalyzeResponse:
     try:
         return analyze_images(payload)
@@ -40,3 +42,9 @@ def analyze(payload: AnalyzeRequest) -> AnalyzeResponse:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except VisionRequestError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+# Serve routes at both root (internal service binding & local dev) and /api
+# (if the API service is exposed under /api/(.*) in vercel.json).
+app.include_router(router)
+app.include_router(router, prefix="/api")

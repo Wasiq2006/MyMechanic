@@ -16,8 +16,8 @@ next-env.d.ts
 __pycache__/
 *.py[cod]
 *.egg-info/
-.venv/
-venv/
+.venv*/
+venv*/
 .pytest_cache/
 .ruff_cache/
 
@@ -30,3 +30,4 @@ Thumbs.db
 
 # Graphify generated output (rebuild with /graphify)
 graphify-out/
+.vercel
