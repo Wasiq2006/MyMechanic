@@ -22,7 +22,6 @@ import { prepareUpload } from "@/lib/image-resize";
 import { withRetry } from "@/lib/retry";
 import { SCAN_PRESETS } from "@/lib/services-data";
 import { getSupabase } from "@/lib/supabase";
-import type { PhotoKind } from "@/lib/types";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {
@@ -40,7 +39,6 @@ export default function CameraPage() {
   const { showToast } = useAppContext();
 
   const [files, setFiles] = useState<File[]>([]);
-  const [kind, setKind] = useState<PhotoKind>("pickup");
   const [vehicleLabel, setVehicleLabel] = useState("");
   const [activePresetIndex, setActivePresetIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -136,7 +134,7 @@ export default function CameraPage() {
 
     try {
       const { reportToken } = await runInspection(
-        { files, kind, vehicleLabel },
+        { files, kind: "pickup", vehicleLabel },
         {
           supabase: getSupabase() as unknown as InspectionFlowSupabase,
           fetch: (input, init) => fetch(input, init),
@@ -367,36 +365,6 @@ export default function CameraPage() {
             />
           </div>
 
-          <fieldset>
-            <legend className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Inspection Stage
-            </legend>
-            <div className="grid grid-cols-2 gap-3">
-              {(
-                [
-                  { value: "pickup", label: "Pickup Photos" },
-                  { value: "return", label: "Return Photos" },
-                ] as const
-              ).map((option) => (
-                <label key={option.value} className="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="photo_kind"
-                    value={option.value}
-                    checked={kind === option.value}
-                    onChange={() => setKind(option.value)}
-                    disabled={busy}
-                    className="peer sr-only"
-                  />
-                  <div className="min-h-[48px] px-3 rounded-2xl border-2 border-slate-200 dark:border-navy-800 bg-slate-50 dark:bg-navy-950 peer-checked:border-racing-600 peer-checked:bg-racing-50 dark:peer-checked:bg-racing-600/20 flex items-center justify-center">
-                    <span className="font-bold text-sm text-slate-900 dark:text-white">
-                      {option.label}
-                    </span>
-                  </div>
-                </label>
-              ))}
-            </div>
-          </fieldset>
         </div>
 
         {message ? (
