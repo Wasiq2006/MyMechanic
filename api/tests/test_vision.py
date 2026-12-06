@@ -6,6 +6,7 @@ from app.vision import (
     estimate_location,
     estimate_severity,
     normalize_damage_type,
+    normalize_severity,
     parse_predictions,
 )
 
@@ -18,6 +19,15 @@ def test_normalize_damage_type() -> None:
     assert normalize_damage_type("object") == "other"
     assert normalize_damage_type("0 0.260254 0.673340 0.213867 0.124023") == "other"
     assert normalize_damage_type("unknown") == "other"
+
+
+def test_normalize_severity() -> None:
+    assert normalize_severity("severe") == "severe"
+    assert normalize_severity("moderate-damage") == "moderate"
+    assert normalize_severity("Minor") == "minor"
+    assert normalize_severity("dent") is None
+    assert normalize_severity("object") is None
+    assert normalize_severity("yellow") is None
 
 
 def test_estimate_severity() -> None:
@@ -67,6 +77,32 @@ def test_parse_predictions() -> None:
     assert damage.bbox == [400, 150, 200, 200]
     assert damage.cost_min == 8000
     assert damage.cost_max == 20000
+
+
+def test_parse_predictions_uses_severity_class() -> None:
+    payload = {
+        "image": {"width": 1000, "height": 1000},
+        "predictions": [
+            {
+                "x": 500,
+                "y": 500,
+                "width": 50,
+                "height": 50,
+                "confidence": 0.8,
+                "class": "severe",
+            }
+        ],
+    }
+
+    damages = parse_predictions(payload, min_confidence=0.4)
+
+    assert len(damages) == 1
+    damage = damages[0]
+    # The model classifies severity, not damage type.
+    assert damage.type == "other"
+    assert damage.severity == "severe"
+    assert damage.cost_min == 20000
+    assert damage.cost_max == 50000
 
 
 def test_analyze_image_url_requires_config(monkeypatch: pytest.MonkeyPatch) -> None:
