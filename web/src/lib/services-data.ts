@@ -10,6 +10,7 @@ export const PARTNER_SHOPS: PartnerShop[] = [
     rating: "4.9",
     specialty: "Bodywork, Denting & Quick Service",
     estimateNote: "PKR 3,000 – 18,000",
+    coordinates: { lat: 33.7006, lng: 73.0168 },
   },
   {
     id: "blue-area",
@@ -20,6 +21,7 @@ export const PARTNER_SHOPS: PartnerShop[] = [
     rating: "4.8",
     specialty: "Brakes, Tires & Suspension",
     estimateNote: "PKR 4,000 – 25,000",
+    coordinates: { lat: 33.7195, lng: 73.0696 },
   },
   {
     id: "g8-service",
@@ -30,6 +32,7 @@ export const PARTNER_SHOPS: PartnerShop[] = [
     rating: "4.7",
     specialty: "Electrical, Battery & Glass",
     estimateNote: "PKR 2,500 – 20,000",
+    coordinates: { lat: 33.6891, lng: 73.0545 },
   },
   {
     id: "i9-motor",
@@ -40,6 +43,7 @@ export const PARTNER_SHOPS: PartnerShop[] = [
     rating: "4.8",
     specialty: "Full Paint, AC & Collision",
     estimateNote: "PKR 6,000 – 50,000",
+    coordinates: { lat: 33.6432, lng: 73.0626 },
   },
 ];
 

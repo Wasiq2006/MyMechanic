@@ -66,6 +66,7 @@ export interface PartnerShop {
   rating: string;
   specialty: string;
   estimateNote: string;
+  coordinates: { lat: number; lng: number };
 }
 
 export interface QuickService {
