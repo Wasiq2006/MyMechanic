@@ -44,9 +44,9 @@ export function BookingSheet() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheet-service-title"
-      className="fixed sm:absolute inset-0 z-40 bg-slate-900/60 dark:bg-black/75 flex flex-col justify-end"
+      className="fixed sm:absolute inset-0 z-40 bg-slate-900/60 dark:bg-black/75 flex flex-col justify-end sheet-backdrop-enter"
     >
-      <div className="bg-white dark:bg-navy-900 rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 dark:border-navy-800">
+      <div className="bg-white dark:bg-navy-900 rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 dark:border-navy-800 sheet-panel-enter">
         {submittedMsg ? (
           <div className="text-center py-4 space-y-3">
             <div
@@ -217,9 +217,9 @@ export function SosSheet() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="sos-sheet-title"
-      className="fixed sm:absolute inset-0 z-40 bg-slate-900/65 dark:bg-black/80 flex flex-col justify-end"
+      className="fixed sm:absolute inset-0 z-40 bg-slate-900/65 dark:bg-black/80 flex flex-col justify-end sheet-backdrop-enter"
     >
-      <div className="bg-white dark:bg-navy-900 rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 dark:border-navy-800">
+      <div className="bg-white dark:bg-navy-900 rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 dark:border-navy-800 sheet-panel-enter">
         {dispatched ? (
           <div className="text-center py-3 space-y-3.5">
             <div
@@ -357,9 +357,9 @@ export function ShopsSheet() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="shops-sheet-title"
-      className="fixed sm:absolute inset-0 z-40 bg-slate-900/65 dark:bg-black/80 flex flex-col justify-end"
+      className="fixed sm:absolute inset-0 z-40 bg-slate-900/65 dark:bg-black/80 flex flex-col justify-end sheet-backdrop-enter"
     >
-      <div className="bg-white dark:bg-navy-900 rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 dark:border-navy-800 max-h-[82%] flex flex-col">
+      <div className="bg-white dark:bg-navy-900 rounded-t-3xl p-5 pb-7 space-y-4 shadow-2xl border-t border-slate-200 dark:border-navy-800 max-h-[82%] flex flex-col sheet-panel-enter">
         <div className="flex items-center justify-between shrink-0">
           <div>
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">

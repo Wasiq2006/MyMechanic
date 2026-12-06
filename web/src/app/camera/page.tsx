@@ -25,6 +25,10 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function formatPhotoCount(count: number): string {
+  return `${count} ${count === 1 ? "photo" : "photos"}`;
+}
+
 export default function CameraPage() {
   const router = useRouter();
   const { showToast } = useAppContext();
@@ -37,12 +41,14 @@ export default function CameraPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const cameraReplaceTargetRef = useRef<File | null>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const previews = useMemo(
     () =>
       files.map((file) => ({
         key: `${file.name}-${file.lastModified}-${file.size}`,
+        file,
         name: file.name,
         size: file.size,
         url: URL.createObjectURL(file),
@@ -59,17 +65,49 @@ export default function CameraPage() {
   function handleFiles(
     event: ChangeEvent<HTMLInputElement>,
     append = false,
+    replaceTarget: File | null = null,
   ) {
     const selected = Array.from(event.target.files ?? []);
-    setFiles((current) => (append ? [...current, ...selected] : selected));
+    event.target.value = "";
+    if (selected.length === 0) return;
+
+    setFiles((current) => {
+      if (replaceTarget) {
+        return current.map((file) =>
+          file === replaceTarget ? selected[0] : file,
+        );
+      }
+      return append ? [...current, ...selected] : selected;
+    });
+    setError(null);
+    if (replaceTarget) {
+      setMessage("Photo replaced. Review it before analyzing.");
+    } else {
+      const count = append ? files.length + selected.length : selected.length;
+      setMessage(`${formatPhotoCount(count)} ready to review.`);
+    }
+  }
+
+  function openCamera(replaceTarget: File | null = null) {
+    cameraReplaceTargetRef.current = replaceTarget;
+    cameraInputRef.current?.click();
+  }
+
+  function removePhoto(photo: File) {
+    const remaining = files.filter((file) => file !== photo);
+    setFiles(remaining);
     setError(null);
     setMessage(
-      selected.length > 0
-        ? `${append ? files.length + selected.length : selected.length} photo(s) ready to analyze.`
-        : null,
+      remaining.length > 0
+        ? `${formatPhotoCount(remaining.length)} selected.`
+        : "No photos selected. Add a photo to continue.",
     );
-    // Allow capturing the same file again after removing/replacing a photo.
-    event.target.value = "";
+  }
+
+  function clearPhotos() {
+    setFiles([]);
+    setError(null);
+    setMessage("Photos removed. Add clear images of the vehicle to continue.");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -263,9 +301,9 @@ export default function CameraPage() {
           {previews.length > 0 ? (
             <div className="w-full space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
-                {previews.map((item) => (
+                {previews.map((item, index) => (
                   <div
-                    key={item.key}
+                    key={`${item.key}-${index}`}
                     className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 dark:border-navy-800 bg-slate-100 dark:bg-navy-950"
                   >
                     <Image
@@ -274,15 +312,75 @@ export default function CameraPage() {
                       fill
                       className="object-cover"
                     />
+                    <button
+                      type="button"
+                      onClick={() => openCamera(item.file)}
+                      disabled={busy}
+                      aria-label={`Retake ${item.name}`}
+                      title={`Retake ${item.name}`}
+                      className="absolute left-2 top-2 flex h-11 w-11 items-center justify-center rounded-full bg-slate-950/85 text-white transition-colors duration-200 ease-workshop hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <svg
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M4 8h3l1.5-2h7L17 8h3v11H4V8z"
+                        />
+                        <circle cx="12" cy="13" r="3" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(item.file)}
+                      disabled={busy}
+                      aria-label={`Remove ${item.name}`}
+                      title={`Remove ${item.name}`}
+                      className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full bg-slate-950/85 text-white transition-colors duration-200 ease-workshop hover:bg-racing-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <svg
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M6 6l12 12M18 6L6 18"
+                        />
+                      </svg>
+                    </button>
                     <span className="absolute bottom-1.5 right-1.5 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white">
                       {formatBytes(item.size)}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                {previews.length} photo(s) selected • Up to 15 MB per photo
-              </p>
+              <div className="flex items-center justify-between gap-3 text-left">
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {formatPhotoCount(previews.length)} selected
+                  <span className="block mt-0.5 font-normal text-slate-500 dark:text-slate-400">
+                    Up to 15 MB each
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={clearPhotos}
+                  disabled={busy}
+                  className="min-h-11 shrink-0 px-3 rounded-lg text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors duration-200 ease-workshop disabled:opacity-50"
+                >
+                  Remove all
+                </button>
+              </div>
             </div>
           ) : (
             <>
@@ -391,11 +489,29 @@ export default function CameraPage() {
           </fieldset>
         </div>
 
+        {message ? (
+          <p
+            aria-live="polite"
+            className="rounded-xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 text-center"
+          >
+            {message}
+          </p>
+        ) : null}
+
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/50 px-4 py-3 text-xs font-semibold text-red-800 dark:text-red-200"
+          >
+            {error}
+          </p>
+        ) : null}
+
         {/* Capture & Analyze Actions */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
+        <div className="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-3 border-t border-slate-200 bg-[#F8FAFC] px-4 pb-2 pt-3 dark:border-navy-800 dark:bg-navy-950">
           <button
             type="button"
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={() => openCamera()}
             disabled={busy}
             className="cursor-pointer min-h-[54px] rounded-2xl bg-white dark:bg-navy-900 border-2 border-slate-300 dark:border-navy-800 hover:border-slate-900 dark:hover:border-white text-slate-900 dark:text-white text-sm font-bold flex items-center justify-center gap-2 px-3 disabled:opacity-50"
           >
@@ -420,7 +536,11 @@ export default function CameraPage() {
               accept="image/*"
               capture="environment"
               disabled={busy}
-              onChange={(event) => handleFiles(event, true)}
+              onChange={(event) => {
+                const replaceTarget = cameraReplaceTargetRef.current;
+                cameraReplaceTargetRef.current = null;
+                handleFiles(event, true, replaceTarget);
+              }}
               className="hidden"
             />
           </button>
@@ -462,27 +582,14 @@ export default function CameraPage() {
             disabled={busy || files.length === 0}
             className="col-span-2 min-h-[54px] rounded-xl bg-racing-600 hover:bg-racing-700 disabled:bg-slate-400 dark:disabled:bg-navy-800 disabled:cursor-not-allowed text-white font-semibold text-base flex items-center justify-center gap-2 px-3 transition-colors"
           >
-            <span>{busy ? "Analyzing…" : "Analyze Photo"}</span>
+            <span>
+              {busy
+                ? "Analyzing…"
+                : `Analyze ${files.length === 1 ? "photo" : "photos"}`}
+            </span>
           </button>
         </div>
 
-        {message ? (
-          <p
-            aria-live="polite"
-            className="rounded-2xl bg-slate-100 dark:bg-navy-900 border border-slate-200 dark:border-navy-800 px-4 py-3 text-xs font-semibold text-slate-700 dark:text-slate-200 text-center"
-          >
-            {message}
-          </p>
-        ) : null}
-
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-2xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/50 px-4 py-3 text-xs font-semibold text-red-800 dark:text-red-200"
-          >
-            {error}
-          </p>
-        ) : null}
       </form>
     </div>
   );

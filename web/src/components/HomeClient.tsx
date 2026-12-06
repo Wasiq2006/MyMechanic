@@ -302,7 +302,7 @@ export function HomeClient() {
                 >
                   <span>{faq.question}</span>
                   <svg
-                    className={`w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200 ${
+                    className={`w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0 transition-transform duration-200 ease-workshop ${
                       isOpen ? "rotate-180" : ""
                     }`}
                     fill="none"
@@ -318,14 +318,19 @@ export function HomeClient() {
                     />
                   </svg>
                 </button>
-                {isOpen ? (
-                  <div
-                    id={`${faq.id}-panel`}
-                    className="px-1 pb-4 pt-0 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
-                  >
-                    <p className="pt-1">{faq.answer}</p>
+                <div
+                  id={`${faq.id}-panel`}
+                  aria-hidden={!isOpen}
+                  className={`grid transition-[grid-template-rows] duration-200 ease-workshop ${
+                    isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="px-1 pb-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {faq.answer}
+                    </p>
                   </div>
-                ) : null}
+                </div>
               </div>
             );
           })}

@@ -97,7 +97,36 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Scrollable Main Content */}
       <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-4 pt-5 pb-28">
-        {children}
+        <div key={pathname} className="page-enter">
+          {children}
+        </div>
+        <footer className="mt-10 border-t border-slate-200 dark:border-navy-800 pt-5 pb-3 text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="font-semibold text-slate-900 dark:text-white">
+                MyMechanic
+              </p>
+              <p className="mt-1">Vehicle inspections and repair estimates.</p>
+            </div>
+            <nav aria-label="Footer" className="flex flex-col items-end gap-2">
+              <Link
+                href="/services"
+                className="hover:text-racing-700 dark:hover:text-racing-500 transition-colors duration-200 ease-workshop"
+              >
+                Services
+              </Link>
+              <Link
+                href="/camera"
+                className="hover:text-racing-700 dark:hover:text-racing-500 transition-colors duration-200 ease-workshop"
+              >
+                Start inspection
+              </Link>
+            </nav>
+          </div>
+          <p className="mt-4 text-[11px]">
+            MyMechanic. Repair ranges are estimates.
+          </p>
+        </footer>
       </main>
 
       {/* Thumb-Zone Bottom Navigation Bar */}
