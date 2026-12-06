@@ -1,19 +1,44 @@
-"""Damage analysis placeholder.
+"""Damage analysis orchestration.
 
-Sumaid: replace `analyze_images` with the real vision-model integration.
-Keep the response shape aligned with docs/architecture.md and README.
+Roboflow supplies detections; this module aggregates them into the API
+response and keeps pickup/return photos on the same result for now.
 """
 
 from .models import AnalyzeRequest, AnalyzeResponse
+from .vision import VisionConfigError, VisionRequestError, analyze_image_url
 
 
 def analyze_images(payload: AnalyzeRequest) -> AnalyzeResponse:
-    # TODO: call vision model with pickup/return image URLs and parse damage JSON.
-    # For now, return a safe empty result so the API contract is usable end-to-end.
-    _ = payload
+    urls = [*payload.pickup_urls, *payload.return_urls]
+    if not urls:
+        return AnalyzeResponse(summary="No photos supplied.")
+
+    damages = []
+    failures = 0
+    for url in urls:
+        try:
+            damages.extend(analyze_image_url(url))
+        except VisionConfigError:
+            raise
+        except VisionRequestError:
+            failures += 1
+
+    if failures == len(urls):
+        raise VisionRequestError("All image analyses failed")
+
+    total_min = sum(damage.cost_min for damage in damages)
+    total_max = sum(damage.cost_max for damage in damages)
+
+    if damages:
+        summary = f"{len(damages)} damage(s) detected across {len(urls)} photo(s)."
+    else:
+        summary = f"No damage detected across {len(urls)} photo(s)."
+    if failures:
+        summary += f" {failures} photo(s) could not be analyzed."
+
     return AnalyzeResponse(
-        damages=[],
-        total_cost_min=0,
-        total_cost_max=0,
-        summary="No analysis performed yet (AI service placeholder).",
+        damages=damages,
+        total_cost_min=total_min,
+        total_cost_max=total_max,
+        summary=summary,
     )
