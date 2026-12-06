@@ -43,7 +43,7 @@ There is **no login** and **no admin portal** by design. Customers get a read-on
 flowchart LR
   A[Camera page] -->|upload photos| B[(Supabase Storage)]
   A -->|image URLs| C[FastAPI AI service]
-  C -->|vision model| D[Damage JSON]
+  C -->|Roboflow model| D[Damage JSON]
   D --> E[(Supabase Postgres)]
   E --> F[Report page /report/token]
   F --> G[Customer opens share link]
@@ -54,7 +54,7 @@ flowchart LR
 | Layer | Tool |
 |---|---|
 | Web | Next.js (App Router), TypeScript, Tailwind CSS |
-| AI service | FastAPI (Python 3.11), pydantic, vision model API |
+| AI service | FastAPI (Python 3.11), pydantic, free Roboflow hosted vision model |
 | Database and storage | Supabase (Postgres and Storage) |
 | Hosting | Vercel (web), Render (API) |
 | CI | GitHub Actions |
@@ -80,7 +80,7 @@ mymechanic/
 - Node.js 20+
 - Python 3.11+
 - A Supabase project
-- An API key for the vision model
+- A free Roboflow account + API key and a hosted car-damage model
 
 ### 1. Clone and configure
 
@@ -128,7 +128,10 @@ Open http://localhost:3000. Note: the camera needs HTTPS on phones, so test on a
 | `NEXT_PUBLIC_SUPABASE_URL` | web | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | Supabase public anon key |
 | `NEXT_PUBLIC_API_URL` | web | URL of the FastAPI service |
-| `VISION_API_KEY` | api | Key for the vision model (**server-side only**) |
+| `ROBOFLOW_API_KEY` | api | Roboflow API key (**server-side only**) |
+| `ROBOFLOW_MODEL_ID` | api | Roboflow model path, e.g. `workspace/project/1` |
+| `ROBOFLOW_API_URL` | api | Optional hosted inference base URL (default `https://detect.roboflow.com`) |
+| `ROBOFLOW_MIN_CONFIDENCE` | api | Optional minimum confidence (default `0.4`) |
 | `ALLOWED_ORIGINS` | api | Comma-separated CORS origins |
 
 ## API
