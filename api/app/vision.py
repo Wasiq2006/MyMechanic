@@ -199,11 +199,17 @@ def analyze_image_url(image_url: str) -> list[Damage]:
     base_url = os.getenv("ROBOFLOW_API_URL", DEFAULT_API_URL).rstrip("/")
     endpoint = f"{base_url}/{model_id}"
 
+    # Send the key as a Bearer header too. The query parameter keeps the
+    # legacy hosted endpoint working, while the header matches Roboflow's
+    # newer inference auth (Authorization: Bearer <key>).
+    headers = {"Authorization": f"Bearer {api_key}"}
+
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             response = client.post(
                 endpoint,
                 params={"api_key": api_key, "image": image_url},
+                headers=headers,
             )
             response.raise_for_status()
             payload = response.json()

@@ -8,7 +8,9 @@ Owners: Wasiq (infra/CI/deploy/docs), Amal (home/report), Talha (camera/upload),
 - [ ] [Talha] Camera page: capture or upload car photos from a phone
 - [ ] [Sumaid] AI backend: analyze photos and return damage type, location, severity, and repair cost range
   - [x] Roboflow client + class/cost/severity mapping foundation
-  - [ ] Choose and test a free Roboflow car-damage model on real photos
+  - [x] Select initial free Roboflow model: `car-damage-detection-ku5hj/1`
+  - [ ] Smoke-test the model with a real API key and damaged-car photos
+  - [ ] Evaluate a model with dent/scratch/crack classes (current model only has `object` + a malformed label)
   - [ ] Define/validate the PKR cost table with the team
   - [ ] Handle timeouts, rate limits, and failed predictions
 - [ ] [Amal] Report page with a shareable link

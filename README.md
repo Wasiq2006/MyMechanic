@@ -218,6 +218,7 @@ GitHub Actions runs these checks on every pull request. `main` only accepts PRs 
 
 - Repair costs are **estimates**, not quotes.
 - AI detection can miss damage or flag false positives. Reports are decision support, not legal proof.
+- The initial free Roboflow model (`car-damage-detection-ku5hj/1`, CC BY 4.0) only exposes generic `object` detections, so damage type falls back to `other` until we switch to a model with dent/scratch/crack classes.
 - Photos may include number plates or people. Customers should be told that photos are taken and stored.
 - Database policies in `schema.sql` are demo-grade and must be tightened before production use.
 

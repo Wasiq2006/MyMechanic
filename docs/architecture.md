@@ -51,6 +51,12 @@ Mapping rules:
 - Cost ranges come from the PKR estimate table in `api/app/vision.py`; they are estimates, not quotes.
 - `bbox` is stored as `[x, y, width, height]` in pixels, with `(x, y)` as the top-left corner.
 
+Current model:
+
+- `car-damage-detection-ku5hj/1` — "car damage detection" by Finance insitut, CC BY 4.0.
+- Classes: `object` and a malformed numeric label. It can locate damaged areas but **cannot distinguish dent/scratch/crack**; both classes normalize to `other`.
+- Replace it with a model that exposes damage classes when one is available, so type-specific cost estimates work.
+
 Limitations:
 
 - Free hosted models are public and rate-limited; expect cold starts and monthly credit caps.
