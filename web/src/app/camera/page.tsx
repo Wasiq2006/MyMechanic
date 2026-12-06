@@ -507,8 +507,8 @@ export default function CameraPage() {
           </p>
         ) : null}
 
-        {/* Capture & Analyze Actions */}
-        <div className="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-3 border-t border-slate-200 bg-[#F8FAFC] px-4 pb-2 pt-3 dark:border-navy-800 dark:bg-navy-950">
+        {/* Camera controls stay in document flow above the app navigation. */}
+        <div className="mt-2 grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 pb-2 dark:border-navy-800">
           <button
             type="button"
             onClick={() => openCamera()}
