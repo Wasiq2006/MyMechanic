@@ -15,6 +15,8 @@ def test_normalize_damage_type() -> None:
     assert normalize_damage_type("glass crack") == "crack"
     assert normalize_damage_type("broken part") == "broken_part"
     assert normalize_damage_type("scuff mark") == "scratch"
+    assert normalize_damage_type("object") == "other"
+    assert normalize_damage_type("0 0.260254 0.673340 0.213867 0.124023") == "other"
     assert normalize_damage_type("unknown") == "other"
 
 
