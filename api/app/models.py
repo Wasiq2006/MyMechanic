@@ -2,7 +2,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-
 DamageType = Literal["dent", "scratch", "crack", "broken_part", "other"]
 Severity = Literal["minor", "moderate", "severe"]
 
