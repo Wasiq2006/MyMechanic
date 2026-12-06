@@ -1,3 +1,5 @@
+from typing import Self
+
 import pytest
 
 from app.vision import (
@@ -111,3 +113,47 @@ def test_analyze_image_url_requires_config(monkeypatch: pytest.MonkeyPatch) -> N
 
     with pytest.raises(VisionConfigError):
         analyze_image_url("https://example.com/car.jpg")
+
+
+def test_analyze_image_url_sends_key_in_header(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return {
+                "image": {"width": 100, "height": 100},
+                "predictions": [],
+            }
+
+    class FakeClient:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *args: object) -> bool:
+            return False
+
+        def post(self, url: str, **kwargs: object) -> FakeResponse:
+            captured["url"] = url
+            captured["kwargs"] = kwargs
+            return FakeResponse()
+
+    monkeypatch.setenv("ROBOFLOW_API_KEY", "test-key")
+    monkeypatch.setenv("ROBOFLOW_MODEL_ID", "car_damage_severity-cnfnt/3")
+    monkeypatch.setattr("app.vision.httpx.Client", FakeClient)
+
+    damages = analyze_image_url("https://example.com/car.jpg")
+
+    assert damages == []
+    assert str(captured["url"]).endswith("/car_damage_severity-cnfnt/3")
+    kwargs = captured["kwargs"]
+    assert isinstance(kwargs, dict)
+    assert kwargs["headers"]["Authorization"] == "Bearer test-key"
+    assert kwargs["params"] == {"image": "https://example.com/car.jpg"}

@@ -224,22 +224,29 @@ def analyze_image_url(image_url: str) -> list[Damage]:
     base_url = os.getenv("ROBOFLOW_API_URL", DEFAULT_API_URL).rstrip("/")
     endpoint = f"{base_url}/{model_id}"
 
-    # Send the key as a Bearer header too. The query parameter keeps the
-    # legacy hosted endpoint working, while the header matches Roboflow's
-    # newer inference auth (Authorization: Bearer <key>).
+    # Authenticate with a header only. Keeping the key out of the query string
+    # stops it leaking into request URLs, logs, and error messages.
     headers = {"Authorization": f"Bearer {api_key}"}
 
     try:
         with httpx.Client(timeout=timeout, follow_redirects=True) as client:
             response = client.post(
                 endpoint,
-                params={"api_key": api_key, "image": image_url},
+                params={"image": image_url},
                 headers=headers,
             )
             response.raise_for_status()
             payload = response.json()
-    except httpx.HTTPError as exc:
-        raise VisionRequestError(f"Roboflow request failed: {exc}") from exc
+    except httpx.HTTPStatusError as exc:
+        detail = exc.response.text[:200].strip()
+        raise VisionRequestError(
+            f"Roboflow returned HTTP {exc.response.status_code}: {detail}"
+        ) from exc
+    except httpx.RequestError as exc:
+        # Do not include the request URL: it can carry credentials.
+        raise VisionRequestError(
+            f"Roboflow request failed: {type(exc).__name__}"
+        ) from exc
     except ValueError as exc:
         raise VisionRequestError("Roboflow returned invalid JSON") from exc
 

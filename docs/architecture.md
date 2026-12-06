@@ -43,6 +43,8 @@ Environment variables (API side, server-only):
 | `ROBOFLOW_MIN_CONFIDENCE` | no | `0.4` | Drop low-confidence predictions |
 | `ROBOFLOW_TIMEOUT_SECONDS` | no | `30` | Per-image request timeout |
 
+The API key is sent as `Authorization: Bearer <key>`. It is never placed in the request URL, so it cannot leak through logs or error messages.
+
 Mapping rules:
 
 - Roboflow classes are normalized to `dent | scratch | crack | broken_part | other` by keyword (e.g. "Dents" → `dent`, "glass crack" → `crack`).
