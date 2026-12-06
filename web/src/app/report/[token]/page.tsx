@@ -1,3 +1,6 @@
+// Report tokens are dynamic, so allow this route to block prerendering.
+export const instant = false;
+
 type ReportPageProps = {
   params: Promise<{ token: string }>;
 };
