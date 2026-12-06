@@ -1,11 +1,12 @@
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .analyze import analyze_images
 from .models import AnalyzeRequest, AnalyzeResponse
+from .vision import VisionConfigError, VisionRequestError
 
 load_dotenv()
 
@@ -33,4 +34,9 @@ def health() -> dict[str, str]:
 
 @app.post("/analyze", response_model=AnalyzeResponse)
 def analyze(payload: AnalyzeRequest) -> AnalyzeResponse:
-    return analyze_images(payload)
+    try:
+        return analyze_images(payload)
+    except VisionConfigError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except VisionRequestError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

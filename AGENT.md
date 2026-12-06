@@ -10,7 +10,7 @@ Flow: capture pickup/return photos -> upload to Supabase Storage -> FastAPI `/an
 ## Repo layout
 
 - `web/` - Next.js (App Router, TypeScript, Tailwind) frontend.
-- `api/` - FastAPI (Python 3.11) AI analysis service.
+- `api/` - FastAPI (Python 3.11) AI analysis service, backed by a free Roboflow hosted model.
 - `supabase/schema.sql` - database tables, storage bucket, policies.
 - `docs/` - architecture and API notes.
 - `.github/` - CI workflows and PR template.
@@ -20,6 +20,7 @@ Flow: capture pickup/return photos -> upload to Supabase Storage -> FastAPI `/an
 - Keep changes small and aligned with `TODO.md`.
 - Do not commit secrets. Use `.env.example` as the template; real values go in `.env` / `web/.env.local` / `api/.env`.
 - Prefer the existing stack: Next.js App Router + TS + Tailwind in `web/`; FastAPI + pydantic in `api/`.
+- Vision comes from a **free Roboflow hosted model** selected via `ROBOFLOW_MODEL_ID`. Keep `ROBOFLOW_API_KEY` server-side only.
 - No login/admin portal by design. Customer access is via shareable report token link.
 - Treat AI repair costs as estimates (PKR), not quotes.
 

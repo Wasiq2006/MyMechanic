@@ -13,9 +13,9 @@ MyMechanic captures vehicle photos at pickup/return, analyzes damage with a visi
         |
         | public/signed URLs
         v
-[Next.js Web] ---- POST /analyze ----> [FastAPI AI Service]
+[Next.js Web] ---- POST /analyze ----> [FastAPI + Roboflow]
         |                                      |
-        | insert inspection + photos + damages  | vision model
+        | insert inspection + photos + damages  | hosted vision model
         v                                      v
 [Supabase Postgres] <------------------ damage JSON
         |
@@ -26,8 +26,36 @@ MyMechanic captures vehicle photos at pickup/return, analyzes damage with a visi
 ## Components
 
 - **web/** (Next.js, App Router): home, camera, report UI. Talks to Supabase for data/storage and to API for analysis.
-- **api/** (FastAPI): accepts image URLs, calls vision model, normalizes response to the damage schema.
+- **api/** (FastAPI): accepts image URLs, calls a free Roboflow hosted model, normalizes predictions to the damage schema, and applies the PKR cost table.
 - **Supabase**: Postgres for inspections/damages, Storage bucket for photos.
+
+## Vision model (Roboflow)
+
+We use a **free Roboflow hosted model** so the team can demo without training or GPU infrastructure. The model is selected by env var, so we can swap models without code changes.
+
+Environment variables (API side, server-only):
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `ROBOFLOW_API_KEY` | yes | - | Roboflow API key (never expose to the browser) |
+| `ROBOFLOW_MODEL_ID` | yes | - | Model path from the Roboflow model page, e.g. `car-damage-detection-abcde/1` |
+| `ROBOFLOW_API_URL` | no | `https://detect.roboflow.com` | Hosted inference base URL |
+| `ROBOFLOW_MIN_CONFIDENCE` | no | `0.4` | Drop low-confidence predictions |
+| `ROBOFLOW_TIMEOUT_SECONDS` | no | `30` | Per-image request timeout |
+
+Mapping rules:
+
+- Roboflow classes are normalized to `dent | scratch | crack | broken_part | other` by keyword (e.g. "Dents" → `dent`, "glass crack" → `crack`).
+- Roboflow returns bounding boxes, not repair severity. Severity is inferred from the bbox area relative to the image: `<2%` minor, `2–8%` moderate, `>8%` severe. Missing image dimensions default to `moderate`.
+- `location` is derived from the bbox center and is **image-relative** (`upper left`, `center`, etc.), not a car part. A car-part model would be needed for "front left door".
+- Cost ranges come from the PKR estimate table in `api/app/vision.py`; they are estimates, not quotes.
+- `bbox` is stored as `[x, y, width, height]` in pixels, with `(x, y)` as the top-left corner.
+
+Limitations:
+
+- Free hosted models are public and rate-limited; expect cold starts and monthly credit caps.
+- Public damage models vary in accuracy and class names. Test the chosen model on real pickup/return photos before the demo.
+- Pickup-vs-return comparison (new damage only) is Phase 2; for now all detections are reported.
 
 ## Data model (planned)
 
@@ -101,6 +129,7 @@ Rules:
 - Costs are PKR estimates, not quotes.
 - `type`: `dent | scratch | crack | broken_part | other`.
 - `severity`: `minor | moderate | severe`.
+- `bbox`: `[x, y, width, height]` in pixels (top-left origin), nullable when the model does not return a box.
 - Service should return safe empty result / clear error when analysis fails.
 
 ## Security / privacy notes

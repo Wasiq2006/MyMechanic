@@ -1,0 +1,217 @@
+"""Roboflow hosted inference integration.
+
+The model is selected with ROBOFLOW_MODEL_ID, so a different free Roboflow
+model can be swapped in without changing application code.
+"""
+
+import os
+from typing import Any
+
+import httpx
+
+from .models import Damage, DamageType, Severity
+
+DEFAULT_API_URL = "https://detect.roboflow.com"
+DEFAULT_MIN_CONFIDENCE = 0.4
+DEFAULT_TIMEOUT_SECONDS = 30.0
+
+# PKR repair estimate ranges. These are estimates for decision support, not quotes.
+COST_TABLE: dict[DamageType, dict[Severity, tuple[int, int]]] = {
+    "dent": {
+        "minor": (3000, 8000),
+        "moderate": (8000, 20000),
+        "severe": (20000, 50000),
+    },
+    "scratch": {
+        "minor": (2000, 6000),
+        "moderate": (6000, 15000),
+        "severe": (15000, 30000),
+    },
+    "crack": {
+        "minor": (4000, 10000),
+        "moderate": (10000, 25000),
+        "severe": (25000, 60000),
+    },
+    "broken_part": {
+        "minor": (5000, 15000),
+        "moderate": (15000, 40000),
+        "severe": (40000, 100000),
+    },
+    "other": {
+        "minor": (2000, 8000),
+        "moderate": (8000, 20000),
+        "severe": (20000, 50000),
+    },
+}
+
+# Roboflow class names vary by model. Match on keywords, first match wins.
+CLASS_KEYWORDS: tuple[tuple[str, DamageType], ...] = (
+    ("broken", "broken_part"),
+    ("missing", "broken_part"),
+    ("shatter", "broken_part"),
+    ("dent", "dent"),
+    ("scratch", "scratch"),
+    ("scuff", "scratch"),
+    ("crack", "crack"),
+)
+
+SEVERE_AREA_RATIO = 0.08
+MODERATE_AREA_RATIO = 0.02
+
+
+class VisionError(Exception):
+    """Base class for vision failures."""
+
+
+class VisionConfigError(VisionError):
+    """Raised when Roboflow is not configured."""
+
+
+class VisionRequestError(VisionError):
+    """Raised when a Roboflow request fails."""
+
+
+def normalize_damage_type(raw: str) -> DamageType:
+    text = raw.strip().lower().replace("_", " ").replace("-", " ")
+    for keyword, damage_type in CLASS_KEYWORDS:
+        if keyword in text:
+            return damage_type
+    return "other"
+
+
+def estimate_severity(
+    box_width: float,
+    box_height: float,
+    image_width: float,
+    image_height: float,
+) -> Severity:
+    if image_width <= 0 or image_height <= 0 or box_width <= 0 or box_height <= 0:
+        return "moderate"
+    ratio = (box_width * box_height) / (image_width * image_height)
+    if ratio >= SEVERE_AREA_RATIO:
+        return "severe"
+    if ratio >= MODERATE_AREA_RATIO:
+        return "moderate"
+    return "minor"
+
+
+def estimate_location(
+    x: float,
+    y: float,
+    image_width: float,
+    image_height: float,
+) -> str:
+    """Return an image-relative location such as "upper left" or "center"."""
+    if image_width <= 0 or image_height <= 0:
+        return "unknown"
+    if x < image_width / 3:
+        horizontal = "left"
+    elif x > 2 * image_width / 3:
+        horizontal = "right"
+    else:
+        horizontal = "center"
+    if y < image_height / 3:
+        vertical = "upper"
+    elif y > 2 * image_height / 3:
+        vertical = "lower"
+    else:
+        vertical = "middle"
+
+    if horizontal == "center" and vertical == "middle":
+        return "center"
+    if horizontal == "center":
+        return vertical
+    if vertical == "middle":
+        return horizontal
+    return f"{vertical} {horizontal}"
+
+
+def cost_range(damage_type: DamageType, severity: Severity) -> tuple[int, int]:
+    return COST_TABLE[damage_type][severity]
+
+
+def parse_predictions(
+    payload: dict[str, Any],
+    *,
+    min_confidence: float = DEFAULT_MIN_CONFIDENCE,
+) -> list[Damage]:
+    image = payload.get("image") or {}
+    image_width = float(image.get("width") or 0)
+    image_height = float(image.get("height") or 0)
+
+    damages: list[Damage] = []
+    for prediction in payload.get("predictions") or []:
+        confidence = float(prediction.get("confidence") or 0)
+        if confidence < min_confidence:
+            continue
+
+        width = float(prediction.get("width") or 0)
+        height = float(prediction.get("height") or 0)
+        damage_type = normalize_damage_type(str(prediction.get("class") or ""))
+        severity = estimate_severity(width, height, image_width, image_height)
+        cost_min, cost_max = cost_range(damage_type, severity)
+        x = float(prediction.get("x") or 0)
+        y = float(prediction.get("y") or 0)
+
+        damages.append(
+            Damage(
+                type=damage_type,
+                location=estimate_location(x, y, image_width, image_height),
+                severity=severity,
+                cost_min=cost_min,
+                cost_max=cost_max,
+                bbox=[
+                    round(x - width / 2),
+                    round(y - height / 2),
+                    round(width),
+                    round(height),
+                ],
+                confidence=confidence,
+            )
+        )
+    return damages
+
+
+def _config() -> tuple[str, str, float, float]:
+    api_key = os.getenv("ROBOFLOW_API_KEY", "").strip()
+    model_id = os.getenv("ROBOFLOW_MODEL_ID", "").strip().strip("/")
+    if not api_key:
+        raise VisionConfigError("ROBOFLOW_API_KEY is not set")
+    if not model_id:
+        raise VisionConfigError("ROBOFLOW_MODEL_ID is not set")
+
+    try:
+        min_confidence = float(
+            os.getenv("ROBOFLOW_MIN_CONFIDENCE", str(DEFAULT_MIN_CONFIDENCE))
+        )
+        timeout = float(
+            os.getenv("ROBOFLOW_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS))
+        )
+    except ValueError as exc:
+        raise VisionConfigError("Roboflow numeric settings are invalid") from exc
+
+    return api_key, model_id, min_confidence, timeout
+
+
+def analyze_image_url(image_url: str) -> list[Damage]:
+    """Run the configured Roboflow model against a public image URL."""
+    api_key, model_id, min_confidence, timeout = _config()
+    base_url = os.getenv("ROBOFLOW_API_URL", DEFAULT_API_URL).rstrip("/")
+    endpoint = f"{base_url}/{model_id}"
+
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            response = client.post(
+                endpoint,
+                params={"api_key": api_key, "image": image_url},
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except httpx.HTTPError as exc:
+        raise VisionRequestError(f"Roboflow request failed: {exc}") from exc
+    except ValueError as exc:
+        raise VisionRequestError("Roboflow returned invalid JSON") from exc
+
+    if not isinstance(payload, dict):
+        raise VisionRequestError("Roboflow returned an unexpected response")
+    return parse_predictions(payload, min_confidence=min_confidence)

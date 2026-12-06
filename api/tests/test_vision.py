@@ -1,0 +1,75 @@
+import pytest
+
+from app.vision import (
+    VisionConfigError,
+    analyze_image_url,
+    estimate_location,
+    estimate_severity,
+    normalize_damage_type,
+    parse_predictions,
+)
+
+
+def test_normalize_damage_type() -> None:
+    assert normalize_damage_type("Dents") == "dent"
+    assert normalize_damage_type("glass crack") == "crack"
+    assert normalize_damage_type("broken part") == "broken_part"
+    assert normalize_damage_type("scuff mark") == "scratch"
+    assert normalize_damage_type("unknown") == "other"
+
+
+def test_estimate_severity() -> None:
+    assert estimate_severity(100, 100, 1000, 1000) == "minor"
+    assert estimate_severity(200, 200, 1000, 1000) == "moderate"
+    assert estimate_severity(400, 400, 1000, 1000) == "severe"
+    assert estimate_severity(0, 0, 0, 0) == "moderate"
+
+
+def test_estimate_location() -> None:
+    assert estimate_location(500, 500, 1000, 1000) == "center"
+    assert estimate_location(100, 100, 1000, 1000) == "upper left"
+    assert estimate_location(900, 500, 1000, 1000) == "right"
+    assert estimate_location(0, 0, 0, 0) == "unknown"
+
+
+def test_parse_predictions() -> None:
+    payload = {
+        "image": {"width": 1000, "height": 1000},
+        "predictions": [
+            {
+                "x": 500,
+                "y": 250,
+                "width": 200,
+                "height": 200,
+                "confidence": 0.9,
+                "class": "dent",
+            },
+            {
+                "x": 500,
+                "y": 500,
+                "width": 100,
+                "height": 100,
+                "confidence": 0.1,
+                "class": "scratch",
+            },
+        ],
+    }
+
+    damages = parse_predictions(payload, min_confidence=0.4)
+
+    assert len(damages) == 1
+    damage = damages[0]
+    assert damage.type == "dent"
+    assert damage.severity == "moderate"
+    assert damage.location == "upper"
+    assert damage.bbox == [400, 150, 200, 200]
+    assert damage.cost_min == 8000
+    assert damage.cost_max == 20000
+
+
+def test_analyze_image_url_requires_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ROBOFLOW_API_KEY", raising=False)
+    monkeypatch.delenv("ROBOFLOW_MODEL_ID", raising=False)
+
+    with pytest.raises(VisionConfigError):
+        analyze_image_url("https://example.com/car.jpg")
